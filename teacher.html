@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👨‍🏫 講義學習系統 - 老師端</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-light: #818CF8;
+            --primary-dark: #4F46E5;
+            --success: #10B981;
+            --success-light: #34D399;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --bg-main: #0F172A;
+            --bg-card: #1E293B;
+            --bg-elevated: #334155;
+            --text-primary: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --border: #475569;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 80% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 20% 80%, rgba(239, 68, 68, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Firebase 狀態指示 */
+        .firebase-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--warning);
+            animation: blink 1s infinite;
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+            animation: none;
+        }
+
+        .status-dot.error {
+            background: var(--danger);
+            animation: none;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* 頁籤切換 */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab:hover {
+            border-color: var(--primary);
+        }
+
+        .tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 課程管理區 */
+        .section-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #D97706);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #DC2626);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 步驟設定 */
+        .step-config {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .step-config .step-number {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        /* 學生監控 */
+        .monitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .lesson-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .student-card {
+            background: var(--bg-elevated);
+            border-radius: 16px;
+            padding: 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .student-card.needs-help {
+            border-color: var(--warning);
+            animation: helpPulse 1.5s infinite;
+        }
+
+        @keyframes helpPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+        }
+
+        .student-card.completed {
+            border-color: var(--success);
+            opacity: 0.7;
+        }
+
+        .student-avatar {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--primary), var(--success));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .student-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .student-status {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .student-progress {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .progress-mini {
+            flex: 1;
+            height: 6px;
+            background: var(--bg-card);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-mini-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            border-radius: 3px;
+        }
+
+        .help-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--warning);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .student-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .student-actions .btn {
+            flex: 1;
+            padding: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* 歷史記錄 */
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+            display: block;
+        }
+
+        .records-table th,
+        .records-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .records-table th {
+            background: var(--bg-elevated);
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .records-table tr:hover {
+            background: var(--bg-elevated);
+        }
+
+        /* 無學生提示 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state span {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 16px;
+        }
+
+        /* 通知音效指示 */
+        .sound-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .sound-toggle input {
+            display: none;
+        }
+
+        .sound-icon {
+            font-size: 1.5rem;
+        }
+
+        /* 訊息提示 */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 2px solid var(--success);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.error {
+            border-color: var(--danger);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .form-row { flex-direction: column; }
+            .students-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="firebase-status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">正在連接 Firebase...</span>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('setup')">📝 課程設定</div>
+            <div class="tab" onclick="switchTab('monitor')">👀 學生監控</div>
+            <div class="tab" onclick="switchTab('records')">📊 歷史記錄</div>
+        </div>
+
+        <!-- 課程設定 -->
+        <div class="tab-content active" id="setupTab">
+            <div class="section-card">
+                <div class="section-title">🆕 建立新課程</div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>課程代碼（英文數字）</label>
+                        <input type="text" id="newLessonCode" placeholder="例如: scratch01">
+                    </div>
+                    <div class="form-group">
+                        <label>課程名稱</label>
+                        <input type="text" id="newLessonName" placeholder="例如: Scratch 基礎教學">
+                    </div>
+                    <div class="form-group">
+                        <label>總步驟數</label>
+                        <input type="number" id="newTotalSteps" placeholder="例如: 5" min="1" max="20">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>每個步驟的提示等級數（用逗號分隔，可留空預設為3）</label>
+                    <input type="text" id="newHintLevels" placeholder="例如: 3,2,3,2,3 表示第1步有3級提示">
+                </div>
+
+                <p style="color: var(--text-secondary); margin: 16px 0; font-size: 0.9rem;">
+                    💡 圖片檔名格式：<code style="background: var(--bg-elevated); padding: 2px 8px; border-radius: 4px;">步驟-等級.png</code><br>
+                    例如：1-1.png, 1-2.png, 1-3.png, 2-1.png, 2-2.png...
+                </p>
+
+                <button class="btn btn-primary" id="createBtn" onclick="createLesson()">
+                    ✨ 建立課程
+                </button>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">📚 已建立的課程</div>
+                <div id="lessonsList">
+                    <div class="empty-state">
+                        <span>⏳</span>
+                        <p>載入中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 學生監控 -->
+        <div class="tab-content" id="monitorTab">
+            <div class="section-card">
+                <div class="monitor-header">
+                    <div class="lesson-info">
+                        <span>選擇課程：</span>
+                        <select id="monitorLessonSelect" onchange="startMonitoring()">
+                            <option value="">請選擇...</option>
+                        </select>
+                    </div>
+                    <label class="sound-toggle">
+                        <input type="checkbox" id="soundEnabled" checked>
+                        <span class="sound-icon" id="soundIcon">🔔</span>
+                        <span>通知音效</span>
+                    </label>
+                </div>
+
+                <div class="students-grid" id="studentsGrid">
+                    <div class="empty-state">
+                        <span>👥</span>
+                        <p>選擇課程後會顯示學生</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 歷史記錄 -->
+        <div class="tab-content" id="recordsTab">
+            <div class="section-card">
+                <div class="monitor-header">
+                    <div class="lesson-info">
+                        <span>選擇課程：</span>
+                        <select id="recordsLessonSelect" onchange="loadRecords()">
+                            <option value="">請選擇...</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success" onclick="exportRecords()">
+                        📥 匯出 CSV
+                    </button>
+                </div>
+
+                <div id="recordsContainer">
+                    <div class="empty-state">
+                        <span>📊</span>
+                        <p>選擇課程後會顯示記錄</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="notificationSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleQAEZ6bh56JuDBhQnOLwq3QIHEWX5PG1fggJP5Dn87+DCwY4j+v1xYkMBTKL7fa+jAwFMIvt9r6MDAUwi+32vowMBTCL7fa+jAwF" type="audio/wav">
+    </audio>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+    
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCDdF126EONHeFZ9RsLO1_4Vh_arg6WoMM",
+            authDomain: "fir-pratice-ed6cf.firebaseapp.com",
+            projectId: "fir-pratice-ed6cf",
+            storageBucket: "fir-pratice-ed6cf.firebasestorage.app",
+            messagingSenderId: "338921363268",
+            appId: "1:338921363268:web:a0091d3b9cab2e3b83a911",
+            measurementId: "G-GSX7NWZH73",
+            databaseURL: "https://fir-pratice-ed6cf-default-rtdb.asia-southeast1.firebasedatabase.app"
+        };
+
+        let database;
+        let firebaseReady = false;
+        let currentMonitorLesson = null;
+
+        function showToast(message, isError = false) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.className = 'toast' + (isError ? ' error' : '');
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function updateStatus(connected, message) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            
+            dot.className = 'status-dot ' + (connected ? 'connected' : 'error');
+            text.textContent = message;
+        }
+
+        function initFirebase() {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                database = firebase.database();
+
+                const connectedRef = database.ref('.info/connected');
+                connectedRef.on('value', (snap) => {
+                    if (snap.val() === true) {
+                        updateStatus(true, '✅ Firebase 已連接');
+                        firebaseReady = true;
+                        loadLessons();
+                    } else {
+                        updateStatus(false, '⚠️ 正在連接...');
+                    }
+                });
+
+                setTimeout(() => {
+                    if (!firebaseReady) {
+                        updateStatus(false, '❌ 連接失敗 - 請確認 Firebase Realtime Database 已啟用');
+                        document.getElementById('lessonsList').innerHTML = `
+                            <div class="empty-state">
+                                <span>❌</span>
+                                <p>無法連接 Firebase</p>
+                                <p style="font-size: 0.9rem; margin-top: 12px;">
+                                    請確認：<br>
+                                    1. 已在 Firebase Console 啟用 <strong>Realtime Database</strong><br>
+                                    2. 已設定資料庫規則（允許讀寫）<br>
+                                    3. 網路連線正常
+                                </p>
+                            </div>
+                        `;
+                    }
+                }, 5000);
+
+            } catch (error) {
+                console.error('Firebase 初始化失敗:', error);
+                updateStatus(false, '❌ Firebase 初始化失敗: ' + error.message);
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+
+            if (tabName === 'monitor' || tabName === 'records') {
+                loadLessonsToSelect();
+            }
+        }
+
+        async function loadLessons() {
+            if (!firebaseReady) return;
+
+            try {
+                const snapshot = await database.ref('lessons').once('value');
+                const lessons = snapshot.val() || {};
+                const container = document.getElementById('lessonsList');
+
+                if (Object.keys(lessons).length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <span>📭</span>
+                            <p>目前沒有課程，請建立新課程</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = Object.entries(lessons).map(([code, lesson]) => `
+                    <div class="step-config">
+                        <div class="step-number">📚</div>
+                        <div style="flex: 1;">
+                            <strong>${lesson.name}</strong>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                                代碼: ${code} | ${lesson.totalSteps} 個步驟
+                            </div>
+                        </div>
+                        <button class="btn btn-danger" onclick="deleteLesson('${code}')" style="padding: 8px 12px;">
+                            🗑️ 刪除
+                        </button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('載入課程失敗:', error);
+            }
+        }
+
+        async function loadLessonsToSelect() {
+            if (!firebaseReady) return;
+
+            try {
+                const snapshot = await database.ref('lessons').once('value');
+                const lessons = snapshot.val() || {};
+
+                const options = '<option value="">請選擇...</option>' + 
+                    Object.entries(lessons).map(([code, lesson]) => 
+                        `<option value="${code}">${lesson.name} (${code})</option>`
+                    ).join('');
+
+                document.getElementById('monitorLessonSelect').innerHTML = options;
+                document.getElementById('recordsLessonSelect').innerHTML = options;
+            } catch (error) {
+                console.error('載入課程選單失敗:', error);
+            }
+        }
+
+        async function createLesson() {
+            if (!firebaseReady) {
+                showToast('Firebase 尚未連接，請稍後再試', true);
+                return;
+            }
+
+            const code = document.getElementById('newLessonCode').value.trim().toLowerCase();
+            const name = document.getElementById('newLessonName').value.trim();
+            const totalSteps = parseInt(document.getElementById('newTotalSteps').value);
+            const hintLevelsStr = document.getElementById('newHintLevels').value.trim();
+
+            if (!code) { showToast('請輸入課程代碼！', true); return; }
+            if (!name) { showToast('請輸入課程名稱！', true); return; }
+            if (!totalSteps || totalSteps < 1) { showToast('請輸入有效的步驟數！', true); return; }
+
+            const btn = document.getElementById('createBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ 建立中...';
+
+            const hintLevels = {};
+            if (hintLevelsStr) {
+                const levels = hintLevelsStr.split(',').map(n => parseInt(n.trim()));
+                for (let i = 0; i < totalSteps; i++) {
+                    hintLevels[i + 1] = levels[i] || 3;
+                }
+            } else {
+                for (let i = 1; i <= totalSteps; i++) {
+                    hintLevels[i] = 3;
+                }
+            }
+
+            try {
+                await database.ref(`lessons/${code}`).set({
+                    name: name,
+                    totalSteps: totalSteps,
+                    hintLevels: hintLevels,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                });
+
+                showToast('✅ 課程建立成功！');
+                
+                document.getElementById('newLessonCode').value = '';
+                document.getElementById('newLessonName').value = '';
+                document.getElementById('newTotalSteps').value = '';
+                document.getElementById('newHintLevels').value = '';
+
+                loadLessons();
+            } catch (error) {
+                console.error('建立課程失敗:', error);
+                showToast('❌ 建立失敗: ' + error.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✨ 建立課程';
+            }
+        }
+
+        async function deleteLesson(code) {
+            if (!confirm(`確定要刪除課程「${code}」嗎？`)) return;
+
+            try {
+                await database.ref(`lessons/${code}`).remove();
+                await database.ref(`sessions/${code}`).remove();
+                await database.ref(`records/${code}`).remove();
+                showToast('✅ 課程已刪除');
+                loadLessons();
+            } catch (error) {
+                showToast('❌ 刪除失敗: ' + error.message, true);
+            }
+        }
+
+        let lastHelpState = {};
+
+        function startMonitoring() {
+            const lessonCode = document.getElementById('monitorLessonSelect').value;
+
+            if (currentMonitorLesson) {
+                database.ref(`sessions/${currentMonitorLesson}/students`).off();
+            }
+
+            if (!lessonCode) {
+                document.getElementById('studentsGrid').innerHTML = `
+                    <div class="empty-state">
+                        <span>👥</span>
+                        <p>選擇課程後會顯示學生</p>
+                    </div>
+                `;
+                return;
+            }
+
+            currentMonitorLesson = lessonCode;
+
+            database.ref(`sessions/${lessonCode}/students`).on('value', (snapshot) => {
+                renderStudents(snapshot.val() || {});
+            });
+        }
+
+        async function renderStudents(students) {
+            const container = document.getElementById('studentsGrid');
+
+            if (Object.keys(students).length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span>⏳</span>
+                        <p>等待學生加入...</p>
+                        <p style="font-size: 0.9rem; margin-top: 8px;">課程代碼: <strong>${currentMonitorLesson}</strong></p>
+                    </div>
+                `;
+                return;
+            }
+
+            Object.entries(students).forEach(([seatNumber, student]) => {
+                if (student.needsHelp && !lastHelpState[seatNumber]) {
+                    if (document.getElementById('soundEnabled').checked) {
+                        document.getElementById('notificationSound').play().catch(() => {});
+                    }
+                }
+                lastHelpState[seatNumber] = student.needsHelp;
+            });
+
+            const lessonSnap = await database.ref(`lessons/${currentMonitorLesson}/totalSteps`).once('value');
+            const totalSteps = lessonSnap.val() || 5;
+
+            container.innerHTML = Object.entries(students)
+                .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+                .map(([seatNumber, student]) => {
+                    const progress = ((student.currentStep || 1) - 1) / totalSteps * 100;
+                    
+                    let statusClass = '';
+                    let statusText = `步驟 ${student.currentStep || 1} / ${totalSteps}`;
+                    
+                    if (student.needsHelp) {
+                        statusClass = 'needs-help';
+                        statusText = '🙋 需要幫助！';
+                    } else if (student.status === 'completed') {
+                        statusClass = 'completed';
+                        statusText = '✅ 已完成';
+                    }
+
+                    return `
+                        <div class="student-card ${statusClass}">
+                            ${student.needsHelp ? '<div class="help-badge">求助中</div>' : ''}
+                            <div class="student-avatar">${seatNumber}</div>
+                            <div class="student-name">${student.name}</div>
+                            <div class="student-status">${statusText}</div>
+                            <div class="student-progress">
+                                <div class="progress-mini">
+                                    <div class="progress-mini-bar" style="width: ${progress}%"></div>
+                                </div>
+                                <span style="font-size: 0.8rem;">${student.currentStep || 1}</span>
+                            </div>
+                            ${student.needsHelp ? `
+                                <div class="student-actions">
+                                    <button class="btn btn-success" onclick="resolveHelp('${seatNumber}')">
+                                        ✅ 已解決，下一步
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+        }
+
+        async function resolveHelp(seatNumber) {
+            if (!currentMonitorLesson) return;
+
+            try {
+                await database.ref(`sessions/${currentMonitorLesson}/students/${seatNumber}`).update({
+                    needsHelp: false,
+                    forceNextStep: true
+                });
+                showToast(`✅ ${seatNumber}號 進入下一步`);
+            } catch (error) {
+                showToast('❌ 操作失敗: ' + error.message, true);
+            }
+        }
+
+        document.getElementById('soundEnabled').addEventListener('change', function() {
+            document.getElementById('soundIcon').textContent = this.checked ? '🔔' : '🔕';
+        });
+
+        async function loadRecords() {
+            const lessonCode = document.getElementById('recordsLessonSelect').value;
+
+            if (!lessonCode) {
+                document.getElementById('recordsContainer').innerHTML = `
+                    <div class="empty-state">
+                        <span>📊</span>
+                        <p>選擇課程後會顯示記錄</p>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const snapshot = await database.ref(`records/${lessonCode}`).once('value');
+                const records = snapshot.val() || {};
+
+                if (Object.keys(records).length === 0) {
+                    document.getElementById('recordsContainer').innerHTML = `
+                        <div class="empty-state">
+                            <span>📭</span>
+                            <p>目前沒有學習記錄</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const rows = Object.entries(records)
+                    .sort((a, b) => (b[1].completedAt || 0) - (a[1].completedAt || 0))
+                    .map(([seatNumber, record]) => {
+                        const totalMins = Math.floor((record.totalTime || 0) / 60000);
+                        const totalSecs = Math.floor(((record.totalTime || 0) % 60000) / 1000);
+                        const date = record.completedAt ? new Date(record.completedAt) : new Date();
+
+                        return `
+                            <tr>
+                                <td>${seatNumber}</td>
+                                <td>${record.name || '-'}</td>
+                                <td>${totalMins}:${totalSecs.toString().padStart(2, '0')}</td>
+                                <td>${record.totalHelps || 0}</td>
+                                <td style="font-size: 0.85rem; color: var(--text-secondary);">
+                                    ${record.stepStats ? record.stepStats.map(s => 
+                                        `步驟${s.step}: ${Math.floor((s.timeSpent || 0)/1000)}秒`
+                                    ).join(', ') : '-'}
+                                </td>
+                                <td>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                document.getElementById('recordsContainer').innerHTML = `
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>座號</th>
+                                <th>姓名</th>
+                                <th>總時間</th>
+                                <th>求助次數</th>
+                                <th>各步驟時間</th>
+                                <th>完成時間</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                `;
+            } catch (error) {
+                console.error('載入記錄失敗:', error);
+            }
+        }
+
+        async function exportRecords() {
+            const lessonCode = document.getElementById('recordsLessonSelect').value;
+            if (!lessonCode) { showToast('請先選擇課程！', true); return; }
+
+            try {
+                const snapshot = await database.ref(`records/${lessonCode}`).once('value');
+                const records = snapshot.val() || {};
+
+                if (Object.keys(records).length === 0) {
+                    showToast('沒有記錄可匯出！', true);
+                    return;
+                }
+
+                let csv = '座號,姓名,總時間(秒),求助次數,完成時間\n';
+                
+                Object.entries(records).forEach(([seatNumber, record]) => {
+                    const totalSecs = Math.floor((record.totalTime || 0) / 1000);
+                    const date = record.completedAt ? new Date(record.completedAt) : new Date();
+                    csv += `${seatNumber},${record.name || ''},${totalSecs},${record.totalHelps || 0},${date.toISOString()}\n`;
+                });
+
+                const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${lessonCode}_records.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                showToast('✅ CSV 已下載');
+            } catch (error) {
+                showToast('❌ 匯出失敗: ' + error.message, true);
+            }
+        }
+
+        initFirebase();
+    </script>
+</body>
+</html>

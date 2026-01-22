@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛠️ 課程建立器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #818CF8, #34D399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 40px;
+        }
+        .card {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid #334155;
+        }
+        .card h2 {
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: #334155;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .status-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #f59e0b;
+            animation: blink 1s infinite;
+        }
+        .status-dot.connected { background: #10b981; animation: none; }
+        .status-dot.error { background: #ef4444; animation: none; }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            background: #0f172a;
+            color: #f1f5f9;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+        .form-group textarea {
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .form-group small {
+            display: block;
+            margin-top: 8px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        .form-row {
+            display: flex;
+            gap: 16px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            width: 100%;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .preview-section {
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .preview-section h3 {
+            color: #818cf8;
+            margin-bottom: 16px;
+            font-size: 1rem;
+        }
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .preview-item {
+            background: #1e293b;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+        }
+        .preview-item img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+        .preview-item span {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+        .preview-item.error img {
+            display: none;
+        }
+        .preview-item.error::before {
+            content: '❌';
+            font-size: 2rem;
+            display: block;
+            height: 80px;
+            line-height: 80px;
+        }
+        .reward-preview {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+        .reward-preview img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            border-radius: 8px;
+            background: #1e293b;
+        }
+        .reward-preview .info {
+            flex: 1;
+        }
+        .reward-preview .info p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+        .success-message {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(52, 211, 153, 0.1));
+            border: 2px solid #10b981;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            display: none;
+        }
+        .success-message h3 {
+            color: #34d399;
+            font-size: 1.8rem;
+            margin-bottom: 16px;
+        }
+        .success-message .code-display {
+            font-family: 'Courier New', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            background: #1e293b;
+            padding: 20px 40px;
+            border-radius: 12px;
+            display: inline-block;
+            margin: 16px 0;
+        }
+        .links {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .links a {
+            padding: 14px 28px;
+            background: #334155;
+            color: #f1f5f9;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .links a:hover {
+            background: #475569;
+            transform: translateY(-2px);
+        }
+        .help-box {
+            background: #334155;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .help-box h4 {
+            color: #fbbf24;
+            margin-bottom: 12px;
+        }
+        .help-box pre {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .step-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .step-badge {
+            background: #334155;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        .step-badge span {
+            color: #818cf8;
+            font-weight: 700;
+        }
+        @media (max-width: 600px) {
+            .form-row { flex-direction: column; }
+            h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ 課程建立器</h1>
+        <p class="subtitle">貼上圖床連結，一鍵建立課程</p>
+
+        <div class="card">
+            <h2>📡 Firebase 連線狀態</h2>
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">正在連接...</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📝 課程基本資料</h2>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>課程代碼（英文小寫+數字）</label>
+                    <input type="text" id="lessonCode" placeholder="例如: scratch01, python02">
+                    <small>學生登入時需要輸入這個代碼</small>
+                </div>
+                <div class="form-group">
+                    <label>課程名稱</label>
+                    <input type="text" id="lessonName" placeholder="例如: Scratch 動畫製作">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🖼️ 講義圖片連結</h2>
+            
+            <div class="form-group">
+                <label>圖片網址（每行一個）</label>
+                <textarea id="imageUrls" placeholder="請按照順序貼上圖片網址，每行一個：
+
+https://i.postimg.cc/xxx/1-1.png
+https://i.postimg.cc/xxx/1-2.png
+https://i.postimg.cc/xxx/1-3.png
+https://i.postimg.cc/xxx/2-1.png
+https://i.postimg.cc/xxx/2-2.png
+...
+
+系統會自動從網址中讀取檔名（如 1-1, 1-2）來判斷步驟和等級"></textarea>
+                <small>支援 postimg、imgur 等圖床，確保網址結尾能看出檔名（如 1-1.png）</small>
+            </div>
+
+            <button class="btn btn-primary" onclick="parseImages()" style="margin-bottom: 20px;">
+                🔍 解析圖片
+            </button>
+
+            <div class="preview-section" id="previewSection" style="display: none;">
+                <h3>📊 解析結果</h3>
+                <div id="stepSummary" class="step-summary"></div>
+                <div id="previewGrid" class="preview-grid" style="margin-top: 16px;"></div>
+            </div>
+
+            <div class="help-box">
+                <h4>💡 圖片命名規則</h4>
+                <pre>檔名格式：步驟-等級.png
+
+例如：
+1-1.png → 步驟1 的 第1級提示（基本）
+1-2.png → 步驟1 的 第2級提示（詳細）
+1-3.png → 步驟1 的 第3級提示（最詳細）
+2-1.png → 步驟2 的 第1級提示
+...
+
+學生按「我有問題」會依序顯示 1→2→3 級</pre>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🎁 完成獎勵（選填）</h2>
+            
+            <div class="form-group">
+                <label>獎勵類型</label>
+                <select id="rewardType" onchange="toggleRewardType()">
+                    <option value="none">無獎勵</option>
+                    <option value="password">遊戲密碼（依座號）</option>
+                    <option value="image">獎勵圖片（全班同一張）</option>
+                </select>
+            </div>
+
+            <!-- 密碼獎勵 -->
+            <div id="passwordRewardSection" style="display: none;">
+                <div class="form-group">
+                    <label>各座號的密碼（每行一個，格式：座號=密碼）</label>
+                    <textarea id="passwordList" placeholder="格式：座號=密碼
+
+1=M3847
+2=K5129
+3=P7264
+...
+
+學生完成後會看到自己座號對應的密碼"></textarea>
+                    <small>每行一個座號的密碼設定</small>
+                </div>
+
+                <button class="btn btn-primary" onclick="parsePasswords()" style="margin-bottom: 16px;">
+                    🔍 預覽密碼設定
+                </button>
+
+                <div class="preview-section" id="passwordPreview" style="display: none;">
+                    <h3>📊 密碼設定預覽（共 <span id="passwordCount">0</span> 組）</h3>
+                    <div id="passwordGrid" style="max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <!-- 圖片獎勵 -->
+            <div id="imageRewardSection" style="display: none;">
+                <div class="form-group">
+                    <label>獎勵圖片網址</label>
+                    <input type="text" id="rewardImage" placeholder="https://i.postimg.cc/xxx/reward.png">
+                    <small>學生完成所有步驟後會顯示這張圖片作為獎勵</small>
+                </div>
+
+                <div class="reward-preview" id="rewardPreview" style="display: none;">
+                    <img id="rewardPreviewImg" src="">
+                    <div class="info">
+                        <strong>獎勵圖片預覽</strong>
+                        <p>學生完成後會看到這張圖片 🎉</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <button class="btn btn-success" id="createBtn" onclick="createCourse()" disabled>
+                🚀 建立課程
+            </button>
+        </div>
+
+        <div class="success-message" id="successMessage">
+            <h3>🎉 課程建立成功！</h3>
+            <p>課程代碼：</p>
+            <div class="code-display" id="successCode">-</div>
+            <p>請告訴學生使用這個代碼加入課程</p>
+            <div class="links">
+                <a href="student.html" target="_blank">👨‍🎓 開啟學生端</a>
+                <a href="teacher.html" target="_blank">👨‍🏫 開啟老師端</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+    
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCDdF126EONHeFZ9RsLO1_4Vh_arg6WoMM",
+            authDomain: "fir-pratice-ed6cf.firebaseapp.com",
+            projectId: "fir-pratice-ed6cf",
+            storageBucket: "fir-pratice-ed6cf.firebasestorage.app",
+            messagingSenderId: "338921363268",
+            appId: "1:338921363268:web:a0091d3b9cab2e3b83a911",
+            measurementId: "G-GSX7NWZH73",
+            databaseURL: "https://fir-pratice-ed6cf-default-rtdb.asia-southeast1.firebasedatabase.app"
+        };
+
+        let database;
+        let firebaseReady = false;
+        let parsedImages = {};
+        let parsedSteps = {};
+        let parsedPasswords = {};
+
+        function updateStatus(connected, message) {
+            document.getElementById('statusDot').className = 'status-dot ' + (connected ? 'connected' : 'error');
+            document.getElementById('statusText').textContent = message;
+        }
+
+        // 切換獎勵類型
+        function toggleRewardType() {
+            const type = document.getElementById('rewardType').value;
+            document.getElementById('passwordRewardSection').style.display = type === 'password' ? 'block' : 'none';
+            document.getElementById('imageRewardSection').style.display = type === 'image' ? 'block' : 'none';
+        }
+
+        // 解析密碼列表
+        function parsePasswords() {
+            const text = document.getElementById('passwordList').value.trim();
+            if (!text) {
+                alert('請輸入密碼列表！');
+                return;
+            }
+
+            parsedPasswords = {};
+            const lines = text.split('\n').filter(l => l.trim());
+            
+            lines.forEach(line => {
+                const parts = line.split('=').map(p => p.trim());
+                if (parts.length >= 2) {
+                    const seat = parseInt(parts[0]);
+                    if (!isNaN(seat)) {
+                        parsedPasswords[seat] = parts[1]; // 只存密碼
+                    }
+                }
+            });
+
+            // 顯示預覽
+            const preview = document.getElementById('passwordPreview');
+            const grid = document.getElementById('passwordGrid');
+            const count = document.getElementById('passwordCount');
+
+            if (Object.keys(parsedPasswords).length === 0) {
+                alert('無法解析密碼！請確認格式：座號=密碼');
+                return;
+            }
+
+            count.textContent = Object.keys(parsedPasswords).length;
+            grid.innerHTML = Object.entries(parsedPasswords)
+                .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+                .map(([seat, password]) => `
+                    <div style="display: flex; justify-content: space-between; padding: 8px 12px; background: #1e293b; margin-bottom: 4px; border-radius: 6px;">
+                        <span>座號 ${seat}</span>
+                        <span style="color: #fbbf24; font-weight: 700; letter-spacing: 1px;">${password}</span>
+                    </div>
+                `).join('');
+
+            preview.style.display = 'block';
+        }
+
+        function initFirebase() {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                database = firebase.database();
+
+                database.ref('.info/connected').on('value', (snap) => {
+                    if (snap.val() === true) {
+                        updateStatus(true, '✅ Firebase 已連接');
+                        firebaseReady = true;
+                    } else {
+                        updateStatus(false, '⚠️ 正在連接...');
+                    }
+                });
+
+                setTimeout(() => {
+                    if (!firebaseReady) {
+                        updateStatus(false, '❌ 連接失敗');
+                    }
+                }, 5000);
+
+            } catch (error) {
+                updateStatus(false, '❌ 初始化失敗: ' + error.message);
+            }
+        }
+
+        // 解析圖片連結
+        function parseImages() {
+            const urlText = document.getElementById('imageUrls').value.trim();
+            if (!urlText) {
+                alert('請貼上圖片網址！');
+                return;
+            }
+
+            const urls = urlText.split('\n').map(u => u.trim()).filter(u => u);
+            parsedImages = {};
+            parsedSteps = {};
+
+            urls.forEach(url => {
+                // 從網址中提取檔名 (支援多種格式)
+                const match = url.match(/(\d+)-(\d+)(?:\.png|\.jpg|\.jpeg|\.gif|\.webp)?/i);
+                if (match) {
+                    const step = parseInt(match[1]);
+                    const level = parseInt(match[2]);
+                    const key = `${step}-${level}`;
+                    
+                    parsedImages[key] = url;
+                    
+                    if (!parsedSteps[step]) {
+                        parsedSteps[step] = 0;
+                    }
+                    parsedSteps[step] = Math.max(parsedSteps[step], level);
+                }
+            });
+
+            // 顯示解析結果
+            const previewSection = document.getElementById('previewSection');
+            const stepSummary = document.getElementById('stepSummary');
+            const previewGrid = document.getElementById('previewGrid');
+
+            if (Object.keys(parsedImages).length === 0) {
+                alert('無法解析圖片！請確認網址中包含檔名（如 1-1.png）');
+                return;
+            }
+
+            // 步驟摘要
+            stepSummary.innerHTML = Object.entries(parsedSteps)
+                .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+                .map(([step, maxLevel]) => 
+                    `<div class="step-badge">步驟 <span>${step}</span>：${maxLevel} 級提示</div>`
+                ).join('');
+
+            // 圖片預覽
+            previewGrid.innerHTML = Object.entries(parsedImages)
+                .sort((a, b) => {
+                    const [aStep, aLevel] = a[0].split('-').map(Number);
+                    const [bStep, bLevel] = b[0].split('-').map(Number);
+                    return aStep - bStep || aLevel - bLevel;
+                })
+                .map(([key, url]) => `
+                    <div class="preview-item" id="preview-${key}">
+                        <img src="${url}" onerror="this.parentElement.classList.add('error')">
+                        <span>${key}</span>
+                    </div>
+                `).join('');
+
+            previewSection.style.display = 'block';
+            document.getElementById('createBtn').disabled = false;
+        }
+
+        // 獎勵圖片預覽
+        document.getElementById('rewardImage').addEventListener('input', function() {
+            const url = this.value.trim();
+            const preview = document.getElementById('rewardPreview');
+            const img = document.getElementById('rewardPreviewImg');
+
+            if (url) {
+                img.src = url;
+                img.onload = () => { preview.style.display = 'flex'; };
+                img.onerror = () => { preview.style.display = 'none'; };
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+
+        // 建立課程
+        async function createCourse() {
+            if (!firebaseReady) {
+                alert('Firebase 尚未連接！');
+                return;
+            }
+
+            const code = document.getElementById('lessonCode').value.trim().toLowerCase();
+            const name = document.getElementById('lessonName').value.trim();
+            const rewardType = document.getElementById('rewardType').value;
+            const rewardImage = document.getElementById('rewardImage').value.trim();
+
+            if (!code) { alert('請輸入課程代碼！'); return; }
+            if (!name) { alert('請輸入課程名稱！'); return; }
+            if (Object.keys(parsedImages).length === 0) { 
+                alert('請先解析圖片！'); 
+                return; 
+            }
+
+            const btn = document.getElementById('createBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ 建立中...';
+
+            // 計算步驟數和每步的提示等級
+            const totalSteps = Math.max(...Object.keys(parsedSteps).map(Number));
+            const hintLevels = {};
+            for (let i = 1; i <= totalSteps; i++) {
+                hintLevels[i] = parsedSteps[i] || 1;
+            }
+
+            try {
+                const lessonData = {
+                    name: name,
+                    totalSteps: totalSteps,
+                    hintLevels: hintLevels,
+                    images: parsedImages,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                };
+
+                // 根據獎勵類型設定
+                if (rewardType === 'password' && Object.keys(parsedPasswords).length > 0) {
+                    lessonData.rewardType = 'password';
+                    lessonData.passwords = parsedPasswords;
+                } else if (rewardType === 'image' && rewardImage) {
+                    lessonData.rewardType = 'image';
+                    lessonData.rewardImage = rewardImage;
+                }
+
+                await database.ref(`lessons/${code}`).set(lessonData);
+
+                // 顯示成功
+                document.getElementById('successCode').textContent = code;
+                document.getElementById('successMessage').style.display = 'block';
+                btn.textContent = '✅ 建立完成';
+
+                // 捲動到成功訊息
+                document.getElementById('successMessage').scrollIntoView({ behavior: 'smooth' });
+
+            } catch (error) {
+                alert('建立失敗: ' + error.message);
+                btn.disabled = false;
+                btn.textContent = '🚀 建立課程';
+            }
+        }
+
+        initFirebase();
+    </script>
+</body>
+</html>
